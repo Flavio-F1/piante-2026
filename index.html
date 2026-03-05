@@ -1047,6 +1047,25 @@ function closeEditModal() {
   document.getElementById('edit-modal').style.display = 'none';
 }
 
+function resetAllData() {
+  if (!confirm('Sei sicuro? Verranno cancellati tutti i dati salvati sul dispositivo: spunte, note, date spostate e trattamenti aggiunti. Il calendario tornerà ai dati originali.')) return;
+  localStorage.removeItem('treatments_2026');
+  localStorage.removeItem('done_2026');
+  localStorage.removeItem('skipped_2026');
+  localStorage.removeItem('diary_2026');
+  localStorage.removeItem('last_notif');
+  // Reload from scratch
+  treatments = BASE_TREATMENTS.map(t => ({...t}));
+  doneSet    = new Set();
+  skippedSet = new Set();
+  diaryNotes = {};
+  updateProgress();
+  renderCalendar();
+  renderDiary();
+  renderManageList();
+  alert('✅ Dati ripristinati. Il calendario è tornato ai dati originali.');
+}
+
 // ═══════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════
@@ -1124,6 +1143,13 @@ setInterval(() => {
   <div class="guide-section">
     <div class="guide-header">📋 Trattamenti esistenti</div>
     <div class="guide-body" id="manage-list" style="overflow:hidden"></div>
+  </div>
+
+  <!-- RESET -->
+  <div style="margin-top:28px;padding:16px;background:white;border-radius:12px;box-shadow:0 1px 6px rgba(0,0,0,0.07)">
+    <div style="font-size:.85rem;font-weight:600;color:var(--red);margin-bottom:6px">⚠️ Ripristina dati originali</div>
+    <div style="font-size:.78rem;color:var(--slate-mid);line-height:1.5;margin-bottom:12px">Cancella tutti i dati salvati sul dispositivo (spunte, note del diario, date spostate, trattamenti aggiunti) e ricarica il calendario originale. Utile dopo un aggiornamento dell'app.</div>
+    <button onclick="resetAllData()" style="width:100%;padding:12px;background:#FFEBEE;color:var(--red);border:1.5px solid #FFCDD2;border-radius:20px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer">🔄 Ripristina dati originali</button>
   </div>
 </div>
 
