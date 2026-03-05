@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Piante 2026">
+<title>Agenda Piante 2026 – Tortoreto</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green-dark:  #1B5E20;
+    --green-mid:   #2E7D32;
+    --green-light: #81C784;
+    --green-pale:  #E8F5E9;
+    --peach:       #E65100;
+    --peach-pale:  #FFF3E0;
+    --citrus:      #F57F17;
+    --citrus-pale: #FFFDE7;
+    --slate:       #263238;
+    --slate-mid:   #455A64;
+    --slate-light: #ECEFF1;
+    --white:       #FAFAFA;
+    --red:         #B71C1C;
+    --blue-dark:   #0D47A1;
+    --blue-pale:   #E3F2FD;
+    --purple-dark: #4A148C;
+    --purple-pale: #F3E5F5;
+    --rain:        #1565C0;
+    --rain-pale:   #BBDEFB;
+    --warn:        #E65100;
+    --warn-pale:   #FFF3E0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #F0F4F0; color: var(--slate); min-height: 100vh; }
+
+  .app-header {
+    background: var(--green-dark); color: white;
+    padding: 20px 16px 0; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.25);
+  }
+  .app-header h1 { font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+  .app-header p  { font-size: 0.75rem; opacity: 0.75; margin-top: 3px; font-weight: 300; }
+  .header-meta   { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+  .badge { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 20px; padding: 3px 10px; font-size: 0.7rem; font-weight: 500; }
+  .weather-badge { display: flex; align-items: center; gap: 5px; background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.25); border-radius: 20px; padding: 3px 10px; font-size: 0.7rem; font-weight: 500; cursor: pointer; }
+  .weather-badge.rain    { background: rgba(21,101,192,0.5);  border-color: rgba(21,101,192,0.7); }
+  .weather-badge.sun     { background: rgba(249,168,37,0.4);  border-color: rgba(249,168,37,0.6); }
+  .weather-badge.loading { opacity: 0.6; }
+  .progress-bar-wrap { background: rgba(255,255,255,0.2); border-radius: 20px; height: 5px; margin: 10px 0 0; overflow: hidden; }
+  .progress-bar-fill { height: 100%; background: var(--green-light); border-radius: 20px; transition: width 0.4s ease; }
+
+  .nav-tabs { display: flex; background: var(--green-dark); border-top: 1px solid rgba(255,255,255,0.1); overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .nav-tab { flex-shrink: 0; padding: 10px 14px; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 500; color: rgba(255,255,255,0.65); cursor: pointer; border: none; background: none; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+  .nav-tab.active { color: white; border-bottom-color: var(--green-light); }
+
+  .content { padding: 16px; max-width: 780px; margin: 0 auto; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ALERT BANNER */
+  .alert-banner { border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; display: flex; gap: 12px; align-items: flex-start; }
+  .alert-banner.rain-alert { background: linear-gradient(135deg, #1565C0, #0D47A1); color: white; box-shadow: 0 3px 12px rgba(21,101,192,0.4); }
+  .alert-banner.ok-alert   { background: linear-gradient(135deg, var(--green-mid), var(--green-dark)); color: white; box-shadow: 0 3px 12px rgba(46,125,50,0.3); }
+  .alert-icon { font-size: 1.8rem; flex-shrink: 0; }
+  .alert-title { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; margin-bottom: 3px; }
+  .alert-sub   { font-size: 0.78rem; opacity: 0.88; line-height: 1.4; }
+  .alert-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .alert-btn { padding: 7px 14px; border-radius: 20px; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+  .alert-btn:active { opacity: 0.7; }
+  .alert-btn.primary { background: white; color: var(--rain); }
+  .alert-btn.primary.green { color: var(--green-dark); }
+  .alert-btn.secondary { background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.4); }
+
+  /* TODAY BAR */
+  .today-bar { background: linear-gradient(135deg, var(--green-mid), var(--green-dark)); color: white; border-radius: 10px; padding: 14px 16px; margin-bottom: 20px; box-shadow: 0 3px 12px rgba(46,125,50,0.3); }
+  .today-bar h2 { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+  .today-bar p  { font-size: 0.78rem; opacity: 0.85; }
+  .today-next   { margin-top: 10px; background: rgba(255,255,255,0.15); border-radius: 7px; padding: 8px 11px; font-size: 0.78rem; font-weight: 500; }
+  .today-next span { opacity: 0.75; font-weight: 400; }
+
+  /* NOTIF BANNER */
+  .notif-banner { background: #FFF8E1; border: 1px solid #FFE082; border-radius: 10px; padding: 12px 14px; margin-bottom: 16px; font-size: 0.8rem; color: #5D4037; display: flex; gap: 10px; align-items: flex-start; }
+  .notif-banner button { margin-top: 8px; padding: 6px 14px; background: var(--green-mid); color: white; border: none; border-radius: 20px; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 600; cursor: pointer; display: block; }
+
+  /* MONTH / CARDS */
+  .month-block  { margin-bottom: 28px; }
+  .month-title  { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; color: var(--green-dark); padding: 10px 14px; background: white; border-left: 4px solid var(--green-mid); border-radius: 0 8px 8px 0; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+  .appt-date-group { margin-bottom: 14px; }
+  .date-label   { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--slate-mid); padding: 0 4px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .time-badge   { background: var(--blue-pale); color: var(--blue-dark); border-radius: 12px; padding: 2px 8px; font-size: 0.65rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
+  .time-badge.sera    { background: var(--purple-pale); color: var(--purple-dark); }
+  .time-badge.slipped { background: #FFF3E0; color: #E65100; }
+  .rain-icon { font-size: 0.85rem; }
+
+  .appt-card { background: white; border-radius: 12px; padding: 13px 14px; margin-bottom: 8px; box-shadow: 0 1px 6px rgba(0,0,0,0.07); border-left: 4px solid #ccc; cursor: pointer; transition: box-shadow 0.2s, transform 0.15s; -webkit-tap-highlight-color: transparent; }
+  .appt-card:active { transform: scale(0.985); }
+  .appt-card.peschi  { border-left-color: var(--peach); }
+  .appt-card.agrumi  { border-left-color: var(--citrus); }
+  .appt-card.done-card { opacity: 0.55; }
+  .appt-card.rain-risk { border-left-color: var(--rain); background: #F8FBFF; }
+
+  .appt-top  { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .appt-plant { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 3px; }
+  .appt-card.peschi .appt-plant { color: var(--peach); }
+  .appt-card.agrumi .appt-plant { color: var(--citrus); }
+  .appt-treatment { font-size: 0.88rem; font-weight: 500; color: var(--slate); line-height: 1.3; }
+  .appt-treatment.struck { text-decoration: line-through; opacity: 0.6; }
+
+  .method-pill { flex-shrink: 0; font-size: 0.65rem; font-weight: 600; padding: 3px 8px; border-radius: 20px; white-space: nowrap; margin-top: 2px; }
+  .method-pill.fogliare { background: var(--blue-pale); color: var(--blue-dark); }
+  .method-pill.terra    { background: #FFF9C4; color: #827717; }
+
+  .appt-product { font-size: 0.75rem; color: var(--slate-mid); margin-top: 5px; }
+  .rain-warning { font-size: 0.72rem; color: var(--rain); font-weight: 600; margin-top: 4px; display: flex; align-items: center; gap: 4px; }
+
+  .appt-detail { display: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--slate-light); }
+  .appt-detail.open { display: block; }
+  .appt-notes { font-size: 0.8rem; color: #37474F; line-height: 1.55; }
+  .appt-conditional { margin-top: 8px; background: #FFF8E1; border-left: 3px solid #FFC107; border-radius: 0 6px 6px 0; padding: 7px 10px; font-size: 0.75rem; color: #5D4037; font-weight: 500; }
+
+  .card-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .card-btn { padding: 7px 14px; border-radius: 20px; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+  .card-btn:active { opacity: 0.7; }
+  .card-btn.done-btn  { background: var(--green-pale); color: var(--green-dark); }
+  .card-btn.undone-btn{ background: #FFEBEE; color: var(--red); }
+  .card-btn.rain-btn  { background: var(--rain-pale); color: var(--rain); }
+
+  .chevron { display: inline-block; transition: transform 0.2s; font-size: 0.75rem; color: var(--slate-mid); margin-left: 6px; }
+  .chevron.open { transform: rotate(180deg); }
+
+  /* GUIDE */
+  .guide-section { margin-bottom: 20px; }
+  .guide-header  { background: var(--green-dark); color: white; padding: 12px 14px; border-radius: 10px 10px 0 0; font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; }
+  .guide-body    { background: white; border-radius: 0 0 10px 10px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,0.07); }
+  .guide-row     { display: flex; border-bottom: 1px solid var(--slate-light); }
+  .guide-row:last-child { border-bottom: none; }
+  .guide-label   { flex-shrink: 0; width: 130px; padding: 11px 12px; font-size: 0.75rem; font-weight: 600; color: var(--green-dark); background: var(--green-pale); line-height: 1.3; }
+  .guide-text    { padding: 11px 12px; font-size: 0.78rem; color: var(--slate); line-height: 1.55; flex: 1; }
+
+  /* PRODUCTS */
+  .product-card   { background: white; border-radius: 10px; margin-bottom: 12px; box-shadow: 0 1px 6px rgba(0,0,0,0.07); overflow: hidden; }
+  .product-header { background: var(--purple-pale); padding: 11px 14px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .product-name   { font-family: 'Playfair Display', serif; font-size: 0.95rem; font-weight: 600; color: var(--purple-dark); }
+  .product-dose-short { font-size: 0.72rem; font-weight: 600; color: var(--purple-dark); opacity: 0.7; text-align: right; }
+  .product-body   { display: none; padding: 12px 14px; }
+  .product-body.open { display: block; }
+  .product-field  { margin-bottom: 8px; }
+  .product-field-label { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--slate-mid); margin-bottom: 2px; }
+  .product-field-text  { font-size: 0.8rem; color: var(--slate); line-height: 1.5; }
+  .product-field-text.warning { background: #FFF8E1; border-left: 3px solid #FFC107; padding: 6px 9px; border-radius: 0 5px 5px 0; }
+
+  /* DIARY */
+  .diary-card        { background: white; border-radius: 10px; margin-bottom: 10px; box-shadow: 0 1px 6px rgba(0,0,0,0.07); overflow: hidden; }
+  .diary-card-header { display: flex; align-items: center; padding: 10px 14px; gap: 10px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .diary-date        { font-size: 0.72rem; font-weight: 700; color: white; border-radius: 6px; padding: 4px 8px; flex-shrink: 0; min-width: 60px; text-align: center; }
+  .diary-done-badge  { margin-left: auto; font-size: 0.7rem; font-weight: 600; padding: 3px 9px; border-radius: 20px; flex-shrink: 0; }
+  .diary-done-badge.done    { background: #E8F5E9; color: var(--green-dark); }
+  .diary-done-badge.skipped { background: var(--rain-pale); color: var(--rain); }
+  .diary-done-badge.pending { background: var(--slate-light); color: var(--slate-mid); }
+  .diary-tratt { font-size: 0.8rem; font-weight: 500; color: var(--slate); line-height: 1.3; flex: 1; }
+  .diary-body  { display: none; padding: 0 14px 14px; border-top: 1px solid var(--slate-light); }
+  .diary-body.open { display: block; }
+  .diary-textarea { width: 100%; min-height: 80px; border: 1px solid #CFD8DC; border-radius: 7px; padding: 9px 11px; font-family: 'DM Sans', sans-serif; font-size: 0.8rem; color: var(--slate); resize: vertical; margin-top: 10px; outline: none; transition: border-color 0.2s; }
+  .diary-textarea:focus { border-color: var(--green-mid); }
+  .diary-done-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .diary-action-btn { padding: 6px 14px; border-radius: 20px; border: none; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+  .diary-action-btn.mark    { background: var(--green-pale); color: var(--green-dark); }
+  .diary-action-btn.unmark  { background: #FFEBEE; color: var(--red); }
+  .diary-action-btn.skip    { background: var(--rain-pale); color: var(--rain); }
+
+  /* RULES */
+  .rule-row   { display: flex; border-bottom: 1px solid var(--slate-light); }
+  .rule-row:last-child { border-bottom: none; }
+  .rule-label { flex-shrink: 0; width: 120px; padding: 10px 12px; font-size: 0.73rem; font-weight: 600; color: var(--red); background: #FFEBEE; line-height: 1.3; }
+  .rule-text  { padding: 10px 12px; font-size: 0.78rem; color: var(--slate); line-height: 1.5; flex: 1; }
+
+  @media (min-width: 480px) { .content { padding: 20px; } .guide-label { width: 160px; } }
+
+  /* ── MODAL ── */
+  .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center; padding:20px; }
+  .modal-box { background:white; border-radius:16px; padding:20px; width:100%; max-width:420px; box-shadow:0 8px 32px rgba(0,0,0,0.2); }
+  .modal-title { font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:var(--slate); margin-bottom:14px; }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>🌿 Agenda Piante 2026</h1>
+  <p>Tortoreto (TE) · Limone & Arancio (Sud) · Peschi (Ovest)</p>
+  <div class="header-meta">
+    <span class="badge" id="progress-badge">0 / 0 trattamenti</span>
+    <span class="weather-badge loading" id="weather-badge" onclick="refreshWeather()">⏳ Meteo...</span>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar-fill" id="main-progress" style="width:0%"></div></div>
+</div>
+
+<div class="nav-tabs">
+  <button class="nav-tab active" onclick="showSection('calendario',this)">📅 Calendario</button>
+  <button class="nav-tab" onclick="showSection('diario',this)">📓 Diario</button>
+  <button class="nav-tab" onclick="showSection('guida-fogliare',this)">🔫 Fogliare</button>
+  <button class="nav-tab" onclick="showSection('guida-terra',this)">🪣 A Terra</button>
+  <button class="nav-tab" onclick="showSection('prodotti',this)">🧪 Prodotti</button>
+  <button class="nav-tab" onclick="showSection('regole',this)">📋 Regole</button>
+</div>
+
+<div class="content">
+
+<div id="section-calendario" class="section active">
+  <div id="notif-prompt"></div>
+  <div id="weather-alert"></div>
+  <div id="today-bar-wrap"></div>
+  <div id="calendar-content"></div>
+</div>
+
+<div id="section-diario" class="section">
+  <div style="margin-bottom:16px;">
+    <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--green-dark);margin-bottom:4px;">Diario Stagionale 2026</div>
+    <div style="font-size:0.78rem;color:var(--slate-mid);line-height:1.5;">Tocca un trattamento per annotare la data effettiva e le tue osservazioni.</div>
+  </div>
+  <div id="diary-content"></div>
+</div>
+
+<div id="section-guida-fogliare" class="section">
+  <div class="guide-section">
+    <div class="guide-header">🔫 Trattamento Fogliare – Come usare il nebulizzatore</div>
+    <div class="guide-body" id="guide-fogliare-body"></div>
+  </div>
+</div>
+
+<div id="section-guida-terra" class="section">
+  <div class="guide-section">
+    <div class="guide-header">🪣 Trattamento a Terra – Come concimare correttamente</div>
+    <div class="guide-body" id="guide-terra-body"></div>
+  </div>
+</div>
+
+<div id="section-prodotti" class="section">
+  <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--green-dark);margin-bottom:14px;">🧪 Dosi e istruzioni per prodotto</div>
+  <div id="prodotti-content"></div>
+</div>
+
+<div id="section-regole" class="section">
+  <div class="guide-section">
+    <div class="guide-header">📋 Regole Generali</div>
+    <div class="guide-body" id="rules-body"></div>
+  </div>
+  <div class="guide-section" style="margin-top:20px;">
+    <div class="guide-header" style="background:#B71C1C;">🔍 Come riconoscere i problemi</div>
+    <div class="guide-body" id="problems-body"></div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════
+const BASE_TREATMENTS = [
+  { id:'t01', date:'2026-02-28', plant:'Peschi',           treatment:'Trattamento invernale – fungo preventivo',                   product:'Poltiglia bordolese (~20g/L)',                         method:'fogliare', conditional:false, notes:'Gemme ancora chiuse. Nebulizza rami e fusto completamente. Usa guanti, non inalare.' },
+  { id:'t02', date:'2026-02-28', plant:'Limone & Arancio', treatment:'Anti-cocciniglia – 3° trattamento',                          product:'Olio di neem 5ml/L + Sapone molle 5ml/L',             method:'fogliare', conditional:false, notes:'3-4 litri per pianta. Nebulizza abbondantemente SOTTO le foglie e su tutti i rami.' },
+  { id:'t03', date:'2026-03-21', plant:'Peschi',           treatment:'Controllo gemme – ultimo rame se ancora chiuse',             product:'Poltiglia bordolese (~20g/L)',                         method:'fogliare', conditional:true,  notes:'CONTROLLA PRIMA: se le gemme sono già aperte SALTA (il rame brucia i germogli aperti).' },
+  { id:'t04', date:'2026-03-21', plant:'Limone & Arancio', treatment:'Anti-cocciniglia – 4° trattamento',                          product:'Olio di neem 5ml/L + Sapone molle 5ml/L',             method:'fogliare', conditional:false, notes:'~21 giorni dal precedente. 3-4 litri, concentrati sul sotto-foglia e rami.' },
+  { id:'t05', date:'2026-04-04', plant:'Peschi',           treatment:'Apertura gemme – 1° trattamento fogliare (fungo + impallinatura)', product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L', method:'fogliare', conditional:false, notes:'4-5 litri. Nebulizza tutta la chioma: sopra e sotto foglie, rami e fusto. Sapone molle DOPO il bicarbonato.' },
+  { id:'t06', date:'2026-04-04', plant:'Limone & Arancio', treatment:'Verifica cocciniglia – tratta se ancora presente',            product:'Sprintene Plus oppure Olio di neem 5ml/L + Sapone molle 5ml/L', method:'fogliare', conditional:true, notes:'CONTROLLA: se vedi crosticine bianche/marroni tratta. Sprintene se abbondante, neem se lieve.' },
+  { id:'t07', date:'2026-04-04', plant:'Limone & Arancio', treatment:'Inizio concimazione stagionale',                              product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'10 litri di soluzione per pianta. Versa lentamente attorno alla base, NON sul fusto.' },
+  { id:'t08', date:'2026-04-04', plant:'Limone & Arancio', treatment:'Prevenzione fumaggine – 1° trattamento',                     product:'Bicarbonato di potassio 8g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Fai DOPO la concimazione, aspetta 30 min. 3 litri, tutta la chioma.' },
+  { id:'t09', date:'2026-04-11', plant:'Peschi',           treatment:'Mantenimento fungo – 2° trattamento fogliare',               product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Ogni 7 giorni in aprile. 4-5 litri, copri bene tutta la chioma.' },
+  { id:'t10', date:'2026-04-18', plant:'Peschi',           treatment:'Mantenimento fungo – 3° trattamento fogliare',               product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Come il precedente. Non saltare anche se la pianta sembra sana: è preventivo.' },
+  { id:'t11', date:'2026-04-18', plant:'Peschi',           treatment:'Prima concimazione stagionale',                              product:'NPK 12-12-17 granulare (50-80g per pianta)',            method:'terra',    conditional:false, notes:'ERBA PRESENTE: taglia l\'erba bassa prima o scosta con le mani. Distribuisci in cerchio da 20cm dal fusto al bordo chioma. Innaffia 5-6 litri subito dopo. NON rastrellare dopo.' },
+  { id:'t12', date:'2026-04-18', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 2°',                                    product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'10 litri per pianta. Versa lentamente attorno alla base. Ogni 2 settimane.' },
+  { id:'t13', date:'2026-04-25', plant:'Peschi',           treatment:'Mantenimento fungo – 4° trattamento fogliare',               product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'4-5 litri, copri tutta la chioma.' },
+  { id:'t14', date:'2026-04-25', plant:'Limone & Arancio', treatment:'Prevenzione fumaggine – 2° trattamento',                     product:'Bicarbonato di potassio 8g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'3 litri, sopra e sotto le foglie. Ogni 2-3 settimane.' },
+  { id:'t15', date:'2026-04-25', plant:'Limone & Arancio', treatment:'Concimazione fogliare di supporto (se foglie giallastre)',   product:'20-20-20 fogliare 1,5g/L',                             method:'fogliare', conditional:true,  notes:'Solo se foglie non verde brillante. 1,5g/L = 1/4 cucchiaino raso. Fai dopo il bicarbonato (aspetta 30 min).' },
+  { id:'t16', date:'2026-05-05', plant:'Peschi',           treatment:'Mantenimento fungo – 5° trattamento fogliare',               product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Martedì sera. Ogni 10-14 giorni. Sospendi se caldo secco >30°.' },
+  { id:'t17', date:'2026-05-05', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 3°',                                    product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'Martedì sera. 10 litri per pianta.' },
+  { id:'t18', date:'2026-05-12', plant:'Limone & Arancio', treatment:'Controllo cocciniglia – tratta SE ricompare',                product:'Olio di neem 5ml/L + Sapone molle 5ml/L',             method:'fogliare', conditional:true,  notes:'CONTROLLA: cerca crosticine. Solo se presenti. Se tratti oggi, il 2° trattamento va fatto ~20 giorni dopo.' },
+  { id:'t19', date:'2026-05-19', plant:'Peschi',           treatment:'Mantenimento fungo – 6° trattamento fogliare',               product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Martedì sera. 4-5 litri. Se la settimana è stata secca e calda puoi posticipare.' },
+  { id:'t20', date:'2026-05-19', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 4°',                                    product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'Martedì sera. 10 litri attorno alla base.' },
+  { id:'t21', date:'2026-05-19', plant:'Limone & Arancio', treatment:'Fumaggine – 3° trattamento',                                  product:'Bicarbonato di potassio 8g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Martedì sera. Dopo la concimazione (aspetta 30 min). 3 litri.' },
+  { id:'t22', date:'2026-05-23', plant:'Peschi',           treatment:'Verifica insetti – tratta SE compaiono afidi',               product:'Sprintene Plus (dose etichetta)',                       method:'fogliare', conditional:true,  notes:'CONTROLLA: piccoli insetti verdi/neri sui germogli. Solo se presenti.' },
+  { id:'t23', date:'2026-05-23', plant:'Peschi',           treatment:'Concimazione fogliare di supporto',                          product:'20-20-20 fogliare 1,5g/L',                             method:'fogliare', conditional:false, notes:'Sabato mattina. 2-3 litri. Fai PRIMA del fungicida se li combini.' },
+  { id:'t24', date:'2026-06-02', plant:'Peschi',           treatment:'Mantenimento fungo – 7° (se clima umido)',                   product:'Bicarbonato di potassio 10g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:true,  notes:'Martedì sera. Se settimana secca e calda >28° puoi saltare.' },
+  { id:'t25', date:'2026-06-02', plant:'Limone & Arancio', treatment:'Cocciniglia – 2° trattamento (solo se hai trattato il 12 maggio)', product:'Olio di neem 5ml/L + Sapone molle 5ml/L',      method:'fogliare', conditional:true,  notes:'Solo se hai trattato il 12 maggio. ~20 giorni di distanza. 3-4 litri.' },
+  { id:'t26', date:'2026-06-02', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 5°',                                    product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'Martedì sera. 10 litri attorno alla base.' },
+  { id:'t27', date:'2026-06-09', plant:'Peschi',           treatment:'Mantenimento fungo – 8° (se clima umido)',                   product:'Bicarbonato di potassio 10g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:true,  notes:'Martedì sera. Valuta in base al clima.' },
+  { id:'t28', date:'2026-06-09', plant:'Limone & Arancio', treatment:'Fumaggine – 4° trattamento (se clima umido)',                product:'Bicarbonato di potassio 8g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:true,  notes:'Martedì sera. Solo se ancora macchie scure sulle foglie.' },
+  { id:'t29', date:'2026-06-16', plant:'Peschi',           treatment:'Seconda concimazione stagionale',                            product:'NPK 12-12-17 granulare (50-80g per pianta)',            method:'terra',    conditional:false, notes:'ERBA PRESENTE: taglia o scosta l\'erba prima. Distribuisci in cerchio. Innaffia 5-6 litri. Non rastrellare.' },
+  { id:'t30', date:'2026-06-16', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 6°',                                    product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'Martedì sera. Da luglio riduci a 15ml/10L se fa molto caldo.' },
+  { id:'t31', date:'2026-06-23', plant:'Limone & Arancio', treatment:'Concimazione fogliare – ultimo apporto pre-estate',          product:'20-20-20 fogliare 1,5g/L',                             method:'fogliare', conditional:false, notes:'Martedì sera. Ultimo fogliare prima della pausa estiva.' },
+  { id:'t32', date:'2026-06-23', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 7°',                                    product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'Martedì sera. 10 litri attorno alla base.' },
+  { id:'t33', date:'2026-07-07', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 8°',                                    product:'Compo Bio Agrumi liquido (~15ml/10L, dose ridotta)',  method:'terra',    conditional:false, notes:'Sera. Dose ridotta. Innaffia prima se terreno secco.' },
+  { id:'t34', date:'2026-07-14', plant:'Peschi',           treatment:'Verifica funghi/insetti – tratta SOLO se necessario',        product:'Bicarbonato di potassio 10g/L oppure Sprintene Plus',  method:'fogliare', conditional:true,  notes:'CONTROLLA: macchie sulle foglie (fungo) o insetti. Solo se presenti.' },
+  { id:'t35', date:'2026-07-21', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 9°',                                    product:'Compo Bio Agrumi liquido (~15ml/10L)',                 method:'terra',    conditional:false, notes:'Sera. Dose ridotta. Innaffia prima se terreno asciutto.' },
+  { id:'t36', date:'2026-08-04', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 10°',                                   product:'Compo Bio Agrumi liquido (~15ml/10L)',                 method:'terra',    conditional:false, notes:'Sera. Se agosto molto caldo, innaffia bene il giorno prima.' },
+  { id:'t37', date:'2026-08-11', plant:'Peschi',           treatment:'Post-raccolta – tratta SE vedi sintomi fungini',             product:'Bicarbonato di potassio 10g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:true,  notes:'Sera. Solo se macchie o segni di fungo. 4-5 litri.' },
+  { id:'t38', date:'2026-08-18', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 11°',                                   product:'Compo Bio Agrumi liquido (~15ml/10L)',                 method:'terra',    conditional:false, notes:'Sera. Penultima estiva. Riprendi dose piena (20ml/10L) da settembre.' },
+  { id:'t39', date:'2026-09-01', plant:'Limone & Arancio', treatment:'Concimazione agrumi – 12° (ultima estiva)',                   product:'Compo Bio Agrumi liquido (~20ml/10L, dose piena)',    method:'terra',    conditional:false, notes:'Mattina o sera. Dose piena. 10 litri attorno alla base.' },
+  { id:'t40', date:'2026-09-08', plant:'Peschi',           treatment:'Trattamento preventivo post-estivo fungo',                   product:'Bicarbonato di potassio 10g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Prepara la pianta all\'autunno. 4-5 litri, tutta la chioma.' },
+  { id:'t41', date:'2026-09-19', plant:'Limone & Arancio', treatment:'Controllo cocciniglia autunnale – preventivo',               product:'Olio di neem 5ml/L + Sapone molle 5ml/L',             method:'fogliare', conditional:false, notes:'Sabato mattina. 3-4 litri sotto le foglie e sui rami. Primo trattamento invernale.' },
+];
+
+const GUIDE_FOGLIARE = [
+  ['Quando farlo','Mattino presto (prima delle 9) oppure sera dopo tramonto. MAI sole diretto. Non trattare se pioggia entro 4-6 ore.'],
+  ['Preparazione','Acqua a temperatura ambiente. Prima il prodotto principale, poi il sapone molle. Agita bene prima e durante.'],
+  ['Come nebulizzare','Getto fine a 20-30cm. Prima SOTTO le foglie, poi sopra, poi rami e fusto. Bagna fino a leggero gocciolamento.'],
+  ['Quantità','Peschi: 4-5 litri. Limone/Arancio: 3-4 litri per pianta.'],
+  ['Dopo il trattamento','Smaltisci il liquido avanzato lontano dalle radici. Sciacqua il nebulizzatore 2 volte con acqua.'],
+  ['Attenzione','Poltiglia bordolese: usa guanti, non inalare. Sprintene Plus: rispetta tempi di carenza se ci sono frutti.'],
+];
+const GUIDE_TERRA = [
+  ['Concimi liquidi\n(Compo Bio)','20ml per 10 litri in primavera; 15ml/10L in estate. Versa lentamente in cerchio attorno alla pianta, da 15-20cm dal fusto al bordo della chioma. NON sul fusto.'],
+  ['Concimi granulari\n(NPK 12-12-17)','50-80g per pianta (3-5 cucchiai colmi). In cerchio da 20cm dal fusto al bordo chioma. Innaffia abbondantemente (5-6 litri) subito dopo.'],
+  ['Con erba presente\n(peschi)','OPZIONE 1: Taglia l\'erba bassa prima. OPZIONE 2: Scosta l\'erba con le mani nei punti dove butti i granuli — non è strettamente necessario, l\'irrigazione abbondante fa il lavoro. NON rastrellare dopo.'],
+  ['Quando irrigare','Se terreno molto asciutto, innaffia il giorno prima. Concimare su terreno secco brucia le radici.'],
+  ['Frequenza','Compo Bio: ogni 14-21 giorni. NPK granulare: 2 volte l\'anno (aprile e giugno) solo per peschi.'],
+];
+const PRODUCTS = [
+  { name:'Bicarbonato di potassio', dose:'12g/L (apr) · 10g/L (mag+)', come:'12g (1 cucchiaino colmo) per litro. Aggiungi sapone molle (2ml/L) DOPO. Agita bene.', avv:'Non mischiare con rame. Sospendi con caldo >30° secco. Risciacqua il nebulizzatore dopo.' },
+  { name:'Olio di neem', dose:'5ml/L', come:'5ml per litro di acqua tiepida + 5ml/L di sapone molle per emulsionare. Agita continuamente.', avv:'Tratta sotto le foglie. Intervallo minimo 20 giorni. Non usare con sole o >30°. Non mischiare con rame.' },
+  { name:'Sapone molle', dose:'2ml/L con bicarbonato · 5ml/L con neem', come:'Aggiungi sempre PER ULTIMO nella soluzione già preparata.', avv:'Potenzia gli altri prodotti. Usa sapone molle vegetale puro, no detersivi profumati.' },
+  { name:'Poltiglia bordolese (rame)', dose:'~20g/L', come:'Sciogli 20g per litro. Agita bene, tende a depositarsi.', avv:'USA GUANTI. Non inalare. Solo a gemme chiuse sui peschi. Non mischiare con neem.' },
+  { name:'Compo Bio Agrumi (liquido)', dose:'20ml/10L primavera · 15ml/10L estate', come:'4 cucchiaini in 10 litri. Mescola bene nell\'annaffiatoio.', avv:'Solo agrumi. Ogni 14-21 giorni aprile-settembre. Non sul fusto. Innaffia se terreno secco.' },
+  { name:'NPK 12-12-17 (granulare)', dose:'50-80g per pianta', come:'3-5 cucchiai colmi in cerchio sotto la chioma.', avv:'Solo peschi. Aprile e giugno. ERBA PRESENTE: taglia o scosta prima. Innaffia 5-6 litri. Non rastrellare. Non sul fusto. Non su agrumi.' },
+  { name:'20-20-20 (fogliare)', dose:'1,5g/L', come:'1/4 cucchiaino raso per litro. Sciogli completamente.', avv:'Ogni 3-4 settimane se foglie non verde brillante. Fai PRIMA del fungicida.' },
+  { name:'Sprintene Plus (piretrine)', dose:'Seguire etichetta', come:'Segui le istruzioni specifiche dell\'etichetta.', avv:'SOLO se si osservano insetti. Non preventivo. Rispetta tempi di carenza se ci sono frutti.' },
+];
+const RULES = [
+  ['Dopo la pioggia','Ripeti sempre il trattamento fungicida entro 24-48 ore.'],
+  ['Non mischiare rame e neem','Non usare poltiglia bordolese e olio di neem nello stesso giorno.'],
+  ['Ordine trattamenti','Prima concime fogliare (20-20-20), aspetta 30 min, poi fungicida o insetticida.'],
+  ['Pulizia nebulizzatore','Lava tra un prodotto e l\'altro: riempi d\'acqua, agita, svuota. Ripeti 2 volte.'],
+  ['Temperature','Non trattare con <5° né con >32°.'],
+  ['Trattamenti condizionali','Fai SOLO se osservi i sintomi descritti. Non sono obbligatori.'],
+  ['Intervalli minimi','Bicarbonato: 10-14 gg. Neem: 20 gg min. Compo Bio: 14-21 gg.'],
+];
+const PROBLEMS = [
+  ['Bolla del pesco','Foglie arricciate, gonfie, rosse/rosa, specialmente quelle nuove dopo apertura gemme.'],
+  ['Impallinatura','Piccole macchie rotonde marroni con alone giallo; cadono lasciando buchi rotondi nella foglia.'],
+  ['Cocciniglia','Crosticine bianche cotonose o marroni tonde su rami e sotto le foglie. Patina appiccicosa (melata).'],
+  ['Fumaggine','Patina nera polverosa sulle foglie. Segue sempre la cocciniglia.'],
+  ['Afidi','Piccoli insetti morbidi (verdi/neri) ammassati sui germogli giovani. Germogli che si arricciano.'],
+  ['Carenza azoto','Foglie gialle diffuse, dalle più vecchie. Aumenta la concimazione.'],
+  ['Carenza ferro','Foglie gialle con nervature verdi (clorosi ferrica). Più comune su agrumi.'],
+];
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+// treatments with possibly shifted dates
+let treatments = JSON.parse(localStorage.getItem('treatments_2026') || 'null') || BASE_TREATMENTS.map(t => ({...t}));
+let doneSet    = new Set(JSON.parse(localStorage.getItem('done_2026')       || '[]'));
+let skippedSet = new Set(JSON.parse(localStorage.getItem('skipped_2026')    || '[]'));
+let diaryNotes = JSON.parse(localStorage.getItem('diary_2026')              || '{}');
+let weatherCache = null; // { ts, rain_today, rain_tomorrow, temp, desc }
+
+function saveState() {
+  localStorage.setItem('treatments_2026', JSON.stringify(treatments));
+  localStorage.setItem('done_2026',       JSON.stringify([...doneSet]));
+  localStorage.setItem('skipped_2026',    JSON.stringify([...skippedSet]));
+  localStorage.setItem('diary_2026',      JSON.stringify(diaryNotes));
+}
+
+// ═══════════════════════════════════════
+// DATE HELPERS
+// ═══════════════════════════════════════
+const IT_DAYS   = ['Dom','Lun','Mar','Mer','Gio','Ven','Sab'];
+const IT_MONTHS = ['','gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
+const IT_MONTHS_FULL = ['','Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+
+function parseDate(s)  { return new Date(s + 'T12:00:00'); }
+function toDateStr(d)  { return d.toISOString().split('T')[0]; }
+function todayStr()    { return toDateStr(new Date()); }
+function getMonth(s)   { return parseDate(s).getMonth() + 1; }
+function getDOW(s)     { return parseDate(s).getDay(); }
+function isSat(s)      { return getDOW(s) === 6; }
+function fmtShort(s)   { const d = parseDate(s); return `${d.getDate()} ${IT_MONTHS[d.getMonth()+1]}`; }
+function fmtDay(s)     { return IT_DAYS[getDOW(s)]; }
+
+// never land on Sunday
+function skipSunday(d) {
+  if (d.getDay() === 0) d.setDate(d.getDate() + 1);
+  return d;
+}
+
+function nextSaturday(dateStr) {
+  const d = parseDate(dateStr);
+  const dow = d.getDay();
+  const add = dow === 6 ? 7 : (6 - dow);
+  d.setDate(d.getDate() + add);
+  return toDateStr(d);
+}
+
+function nextAvailableDay(dateStr, preferredDOW) {
+  const d = parseDate(dateStr);
+  d.setDate(d.getDate() + 1);
+  while (d.getDay() !== preferredDOW) d.setDate(d.getDate() + 1);
+  skipSunday(d);
+  return toDateStr(d);
+}
+
+function autoReschedule(id) {
+  const t = treatments.find(x => x.id === id);
+  if (!t) return;
+  const m = getMonth(t.date);
+  const newDate = m <= 4 ? nextSaturday(t.date) : nextAvailableDay(t.date, getDOW(t.date));
+  t.date = newDate;
+  t.slipped = true;
+  skippedSet.add(id);
+  saveState();
+  renderCalendar();
+  renderDiary();
+}
+
+function rescheduleAfterRain(id) { autoReschedule(id); }
+
+function undoReschedule(id) {
+  const orig = BASE_TREATMENTS.find(x => x.id === id);
+  if (!orig) return;
+  const t = treatments.find(x => x.id === id);
+  t.date    = orig.date;
+  t.slipped = false;
+  skippedSet.delete(id);
+  saveState();
+  renderCalendar();
+  renderDiary();
+}
+
+function openRescheduleModal(id) {
+  const t = treatments.find(x => x.id === id);
+  if (!t) return;
+  const m = getMonth(t.date);
+  const isSatOnly = m <= 4;
+  const today = new Date(); today.setHours(0,0,0,0);
+  let opts = '';
+  for (let i = 1; i <= 90; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const dow = d.getDay();
+    if (dow === 0) continue;
+    if (isSatOnly && dow !== 6) continue;
+    const val = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+    const lbl = IT_DAYS[dow] + ' ' + d.getDate() + ' ' + IT_MONTHS[d.getMonth()+1];
+    opts += '<option value="' + val + '">' + lbl + '</option>';
+  }
+  const hint = isSatOnly ? 'Fino ad aprile: solo sabati disponibili.' : 'Da maggio: qualsiasi giorno tranne domenica.';
+  document.getElementById('reschedule-modal-body').innerHTML =
+    '<div style="margin-bottom:8px;font-size:.78rem;color:var(--slate-mid);background:var(--slate-light);padding:8px 10px;border-radius:7px">' + hint + '</div>' +
+    '<div style="margin-bottom:10px;font-size:.82rem;font-weight:600;color:var(--slate);padding:6px 0;border-bottom:1px solid var(--slate-light)">' + t.plant + ' &ndash; ' + t.treatment + '</div>' +
+    '<label style="font-size:.75rem;font-weight:600;color:var(--slate-mid);display:block;margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em">Nuova data</label>' +
+    '<select id="reschedule-date-sel" style="width:100%;padding:11px;border:1.5px solid #CFD8DC;border-radius:8px;font-family:\'DM Sans\',sans-serif;font-size:.9rem;color:var(--slate);background:white;margin-bottom:16px;outline:none">' + opts + '</select>' +
+    '<div style="display:flex;gap:8px">' +
+    '<button onclick="confirmManualReschedule(\'' + id + '\')" style="flex:1;padding:11px;background:var(--green-mid);color:white;border:none;border-radius:20px;font-family:\'DM Sans\',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer">&#10003; Conferma</button>' +
+    '<button onclick="closeModal()" style="padding:11px 16px;background:var(--slate-light);color:var(--slate);border:none;border-radius:20px;font-family:\'DM Sans\',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer">Annulla</button>' +
+    '</div>';
+  document.getElementById('reschedule-modal').style.display = 'flex';
+}
+
+function confirmManualReschedule(id) {
+  const sel = document.getElementById('reschedule-date-sel');
+  if (!sel) return;
+  const newDate = sel.value;
+  const t = treatments.find(x => x.id === id);
+  if (!t || !newDate) return;
+  t.date    = newDate;
+  t.slipped = true;
+  skippedSet.add(id);
+  saveState();
+  closeModal();
+  renderCalendar();
+  renderDiary();
+}
+
+function closeModal() {
+  document.getElementById('reschedule-modal').style.display = 'none';
+}
+
+function markDone(id) {
+  doneSet.add(id);
+  skippedSet.delete(id);
+  saveState();
+  updateProgress();
+  renderCalendar();
+  renderDiary();
+}
+
+function unmarkDone(id) {
+  doneSet.delete(id);
+  saveState();
+  updateProgress();
+  renderCalendar();
+  renderDiary();
+}
+
+function updateProgress() {
+  const total = treatments.length;
+  const done  = doneSet.size;
+  document.getElementById('progress-badge').textContent = `${done} / ${total} trattamenti`;
+  document.getElementById('main-progress').style.width = Math.round(done/total*100) + '%';
+}
+
+// ═══════════════════════════════════════
+// WEATHER  (Open-Meteo, Tortoreto coords)
+// ═══════════════════════════════════════
+const LAT = 42.8085, LON = 13.9197; // Tortoreto TE
+
+async function fetchWeather() {
+  try {
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&daily=precipitation_sum,weathercode&timezone=Europe%2FRome&forecast_days=3`;
+    const res  = await fetch(url);
+    const data = await res.json();
+    const precip = data.daily.precipitation_sum; // [today, tomorrow, day+2]
+    const codes  = data.daily.weathercode;
+
+    function isRainy(code, mm) { return mm > 1 || (code >= 51 && code <= 99); }
+
+    weatherCache = {
+      ts:            Date.now(),
+      rain_today:    isRainy(codes[0], precip[0]),
+      rain_tomorrow: isRainy(codes[1], precip[1]),
+      mm_today:      precip[0],
+      mm_tomorrow:   precip[1],
+      code_today:    codes[0],
+    };
+    updateWeatherBadge();
+    updateWeatherAlert();
+    checkRainNotification();
+  } catch(e) {
+    document.getElementById('weather-badge').textContent = '⚠️ Meteo N/D';
+    document.getElementById('weather-badge').className = 'weather-badge';
+  }
+}
+
+function weatherDesc(code) {
+  if (code === 0)            return 'Cielo sereno';
+  if (code <= 3)             return 'Parz. nuvoloso';
+  if (code <= 49)            return 'Nebbia';
+  if (code <= 69)            return 'Pioggia';
+  if (code <= 79)            return 'Neve';
+  if (code <= 99)            return 'Temporale';
+  return 'Variabile';
+}
+
+function updateWeatherBadge() {
+  if (!weatherCache) return;
+  const w  = weatherCache;
+  const el = document.getElementById('weather-badge');
+  const icon = w.rain_today ? '🌧️' : (w.code_today <= 3 ? '☀️' : '⛅');
+  el.textContent = `${icon} ${weatherDesc(w.code_today)} · ${w.mm_today.toFixed(1)}mm`;
+  el.className   = 'weather-badge ' + (w.rain_today ? 'rain' : 'sun');
+}
+
+function updateWeatherAlert() {
+  if (!weatherCache) return;
+  const w   = weatherCache;
+  const el  = document.getElementById('weather-alert');
+
+  // Check if any treatment is scheduled for today or tomorrow
+  const tday = todayStr();
+  const d    = parseDate(tday); d.setDate(d.getDate()+1);
+  const tmrw = toDateStr(d);
+
+  const todayTreat  = treatments.filter(t => t.date === tday  && !doneSet.has(t.id));
+  const tmrwTreat   = treatments.filter(t => t.date === tmrw  && !doneSet.has(t.id));
+
+  if (w.rain_today && todayTreat.length > 0) {
+    el.innerHTML = `
+    <div class="alert-banner rain-alert">
+      <div class="alert-icon">🌧️</div>
+      <div style="flex:1">
+        <div class="alert-title">Pioggia oggi – Trattamenti a rischio</div>
+        <div class="alert-sub">Previsti ${w.mm_today.toFixed(1)}mm oggi. Hai ${todayTreat.length} trattamento/i in programma. Meglio rimandare.</div>
+        <div class="alert-actions">
+          <button class="alert-btn primary" onclick="showRainReschedulePanel('today')">Rimanda automaticamente</button>
+          <button class="alert-btn secondary" onclick="document.getElementById('weather-alert').innerHTML=''">Ignora</button>
+        </div>
+      </div>
+    </div>`;
+  } else if (w.rain_tomorrow && tmrwTreat.length > 0) {
+    el.innerHTML = `
+    <div class="alert-banner rain-alert">
+      <div class="alert-icon">⚠️</div>
+      <div style="flex:1">
+        <div class="alert-title">Pioggia prevista domani</div>
+        <div class="alert-sub">Previsti ${w.mm_tomorrow.toFixed(1)}mm domani. Hai ${tmrwTreat.length} trattamento/i in programma per domani.</div>
+        <div class="alert-actions">
+          <button class="alert-btn primary" onclick="showRainReschedulePanel('tomorrow')">Rimanda automaticamente</button>
+          <button class="alert-btn secondary" onclick="document.getElementById('weather-alert').innerHTML=''">Monitora</button>
+        </div>
+      </div>
+    </div>`;
+  } else if (!w.rain_today && !w.rain_tomorrow && (todayTreat.length>0 || tmrwTreat.length>0)) {
+    el.innerHTML = `
+    <div class="alert-banner ok-alert">
+      <div class="alert-icon">✅</div>
+      <div style="flex:1">
+        <div class="alert-title">Meteo favorevole</div>
+        <div class="alert-sub">Nessuna pioggia prevista oggi e domani. Condizioni ideali per i trattamenti in programma.</div>
+      </div>
+    </div>`;
+  } else {
+    el.innerHTML = '';
+  }
+}
+
+function showRainReschedulePanel(when) {
+  const tday = todayStr();
+  const d    = parseDate(tday); d.setDate(d.getDate()+1);
+  const tmrw = toDateStr(d);
+  const targetDate = when === 'today' ? tday : tmrw;
+  const affected   = treatments.filter(t => t.date === targetDate && !doneSet.has(t.id));
+  if (!affected.length) return;
+
+  const list = affected.map(t => {
+    const newD = getMonth(t.date) <= 4 ? nextSaturday(t.date) : nextWeekday(t.date, getDOW(t.date));
+    return `<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.15);font-size:.78rem">
+      <strong>${t.plant}</strong> – ${t.treatment}<br>
+      <span style="opacity:.8">📅 Spostato a: ${fmtDay(newD)} ${fmtShort(newD)}</span>
+    </div>`;
+  }).join('');
+
+  document.getElementById('weather-alert').innerHTML = `
+  <div class="alert-banner rain-alert">
+    <div style="flex:1">
+      <div class="alert-title">🔄 Conferma spostamento</div>
+      <div style="margin:8px 0">${list}</div>
+      <div class="alert-actions">
+        <button class="alert-btn primary" onclick="confirmReschedule('${targetDate}')">✓ Conferma spostamento</button>
+        <button class="alert-btn secondary" onclick="updateWeatherAlert()">Annulla</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function confirmReschedule(targetDate) {
+  const affected = treatments.filter(t => t.date === targetDate && !doneSet.has(t.id));
+  affected.forEach(t => rescheduleAfterRain(t.id));
+  document.getElementById('weather-alert').innerHTML = `
+  <div class="alert-banner ok-alert">
+    <div class="alert-icon">✅</div>
+    <div style="flex:1">
+      <div class="alert-title">Trattamenti spostati</div>
+      <div class="alert-sub">${affected.length} trattamento/i riprogrammati automaticamente. Controlla il calendario per le nuove date.</div>
+    </div>
+  </div>`;
+  setTimeout(() => { document.getElementById('weather-alert').innerHTML=''; }, 4000);
+}
+
+function refreshWeather() {
+  document.getElementById('weather-badge').textContent = '⏳ Aggiornamento...';
+  weatherCache = null;
+  fetchWeather();
+}
+
+// ═══════════════════════════════════════
+// PUSH NOTIFICATIONS
+// ═══════════════════════════════════════
+function checkRainNotification() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+
+  const now  = new Date();
+  const hour = now.getHours();
+  // Send evening alert (18-22) for tomorrow's treatments
+  if (hour < 18 || hour > 22) return;
+
+  const d = new Date(); d.setDate(d.getDate()+1);
+  const tmrw = toDateStr(d);
+  const tmrwTreat = treatments.filter(t => t.date === tmrw && !doneSet.has(t.id));
+  if (!tmrwTreat.length) return;
+
+  const lastNotif = parseInt(localStorage.getItem('last_notif') || '0');
+  if (Date.now() - lastNotif < 20 * 3600 * 1000) return; // max 1 per day
+
+  const rainMsg = weatherCache?.rain_tomorrow
+    ? `⚠️ Pioggia prevista domani! Potrebbe essere necessario rimandare.`
+    : `✅ Meteo ok per domani.`;
+
+  const title = `🌿 Piante – ${tmrwTreat.length} trattamento/i domani`;
+  const body  = `${tmrwTreat[0].plant}: ${tmrwTreat[0].treatment}\n${rainMsg}`;
+
+  new Notification(title, { body, icon: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14/assets/72x72/1f33f.png', tag: 'piante-2026' });
+  localStorage.setItem('last_notif', Date.now().toString());
+}
+
+async function requestNotifications() {
+  if (!('Notification' in window)) {
+    alert('Il tuo browser non supporta le notifiche push.');
+    return;
+  }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    document.getElementById('notif-prompt').innerHTML = '';
+    localStorage.setItem('notif_enabled', '1');
+    // Test notification
+    new Notification('🌿 Notifiche attivate!', {
+      body: 'Riceverai un avviso la sera prima di ogni trattamento in programma.',
+      icon: 'https://cdn.jsdelivr.net/gh/twitter/twemoji@14/assets/72x72/1f33f.png'
+    });
+  }
+}
+
+function renderNotifPrompt() {
+  if (!('Notification' in window)) return;
+  if (Notification.permission === 'granted') return;
+  if (localStorage.getItem('notif_dismissed')) return;
+
+  document.getElementById('notif-prompt').innerHTML = `
+  <div class="notif-banner">
+    <div>
+      <strong>🔔 Attiva le notifiche</strong><br>
+      Ricevi un avviso la sera prima di ogni trattamento, con allerta meteo se è prevista pioggia.
+      <button onclick="requestNotifications()">Attiva notifiche</button>
+    </div>
+    <div style="cursor:pointer;padding:4px;color:#999" onclick="localStorage.setItem('notif_dismissed','1');this.parentElement.remove()">✕</div>
+  </div>`;
+}
+
+// ═══════════════════════════════════════
+// RENDER CALENDAR
+// ═══════════════════════════════════════
+function renderCalendar() {
+  // Next treatment bar
+  const today = todayStr();
+  const next  = treatments.find(t => t.date >= today && !doneSet.has(t.id));
+  const wrap  = document.getElementById('today-bar-wrap');
+  if (next) {
+    wrap.innerHTML = `
+    <div class="today-bar">
+      <h2>Prossimo appuntamento</h2>
+      <p>${fmtDay(next.date)} ${fmtShort(next.date)} · ${next.plant}</p>
+      <div class="today-next"><strong>${next.treatment}</strong><br><span>${next.product}</span></div>
+    </div>`;
+  } else {
+    wrap.innerHTML = '';
+  }
+
+  const byMonth = {};
+  treatments.forEach(t => {
+    const m = getMonth(t.date);
+    if (!byMonth[m]) byMonth[m] = {};
+    if (!byMonth[m][t.date]) byMonth[m][t.date] = [];
+    byMonth[m][t.date].push(t);
+  });
+
+  let html = '';
+  Object.keys(byMonth).sort((a,b)=>+a-+b).forEach(m => {
+    html += `<div class="month-block"><div class="month-title">${IT_MONTHS_FULL[m]} 2026</div>`;
+    Object.keys(byMonth[m]).sort().forEach(date => {
+      const mon = getMonth(date);
+      const sat = isSat(date);
+      const timeLabel = (mon<=4||sat)
+        ? {txt:'Sabato mattina', cls:''}
+        : {txt:`${fmtDay(date)} sera`, cls:'sera'};
+      const orig = BASE_TREATMENTS.find(t => t.date === date);
+      const slippedHere = byMonth[m][date].some(t => t.slipped);
+
+      html += `<div class="appt-date-group">
+        <div class="date-label">
+          ${fmtDay(date)} ${fmtShort(date)}
+          <span class="time-badge ${timeLabel.cls}">${timeLabel.txt}</span>
+          ${slippedHere ? '<span class="time-badge slipped">📅 Spostato per pioggia</span>' : ''}
+        </div>`;
+
+      byMonth[m][date].forEach(t => {
+        const done    = doneSet.has(t.id);
+        const skipped = skippedSet.has(t.id);
+        const cls     = t.plant.includes('Peschi') ? 'peschi' : 'agrumi';
+        // Check rain risk for this date
+        const isToday = date === todayStr();
+        const isTmrw  = (() => { const dd = parseDate(todayStr()); dd.setDate(dd.getDate()+1); return toDateStr(dd) === date; })();
+        const rainRisk = (isToday && weatherCache?.rain_today) || (isTmrw && weatherCache?.rain_tomorrow);
+
+        html += `
+        <div class="appt-card ${cls} ${done ? 'done-card' : ''} ${rainRisk && !done ? 'rain-risk' : ''}" onclick="toggleCard('${t.id}')">
+          <div class="appt-top">
+            <div style="flex:1">
+              <div class="appt-plant">${t.plant}</div>
+              <div class="appt-treatment ${done ? 'struck' : ''}">${t.treatment}</div>
+              <div class="appt-product">${t.product}</div>
+              ${rainRisk && !done ? '<div class="rain-warning">🌧️ Pioggia prevista – valuta se rimandare</div>' : ''}
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+              <span class="method-pill ${t.method}">${t.method==='fogliare'?'🔫 Fogliare':'🪣 A Terra'}</span>
+              <span class="chevron" id="chev-${t.id}">▼</span>
+            </div>
+          </div>
+          <div class="appt-detail" id="detail-${t.id}">
+            ${t.conditional ? '<div class="appt-conditional">⚠️ Condizionale: fai SOLO se osservi i sintomi descritti.</div>' : ''}
+            <div class="appt-notes">${t.notes}</div>
+            <div class="card-actions">
+              ${!done
+                ? `<button class="card-btn done-btn" onclick="event.stopPropagation();markDone('${t.id}')">✓ Fatto</button>`
+                : `<button class="card-btn undone-btn" onclick="event.stopPropagation();unmarkDone('${t.id}')">Annulla fatto</button>`}
+              ${!done ? `<button class="card-btn rain-btn" onclick="event.stopPropagation();rescheduleAfterRain('${t.id}')">🌧️ Rimanda per pioggia</button>` : ''}
+              ${!done ? `<button class="card-btn" style="background:#F3E5F5;color:#4A148C" onclick="event.stopPropagation();openRescheduleModal('${t.id}')">📅 Salta e riprogramma</button>` : ''}
+              ${skipped ? `<button class="card-btn" style="background:#EEE;color:#555" onclick="event.stopPropagation();undoReschedule('${t.id}')">↩ Ripristina data originale</button>` : ''}
+            </div>
+          </div>
+        </div>`;
+      });
+      html += '</div>';
+    });
+    html += '</div>';
+  });
+
+  document.getElementById('calendar-content').innerHTML = html;
+}
+
+function toggleCard(id) {
+  document.getElementById('detail-'+id)?.classList.toggle('open');
+  document.getElementById('chev-'+id)?.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════
+// RENDER DIARY
+// ═══════════════════════════════════════
+function renderDiary() {
+  let html = '';
+  treatments.forEach(t => {
+    const done    = doneSet.has(t.id);
+    const skipped = skippedSet.has(t.id);
+    const note    = diaryNotes[t.id] || '';
+    const bg      = t.plant.includes('Peschi') ? 'var(--peach)' : 'var(--citrus)';
+    const badgeCls = done ? 'done' : (skipped ? 'skipped' : 'pending');
+    const badgeTxt = done ? '✓ Fatto' : (skipped ? '🌧️ Spostato' : 'Da fare');
+    html += `
+    <div class="diary-card">
+      <div class="diary-card-header" onclick="toggleDiaryCard('${t.id}')">
+        <div class="diary-date" style="background:${bg}">${fmtShort(t.date)}</div>
+        <div class="diary-tratt">${t.plant} · ${t.treatment}</div>
+        <span class="diary-done-badge ${badgeCls}">${badgeTxt}</span>
+      </div>
+      <div class="diary-body" id="diary-body-${t.id}">
+        <textarea class="diary-textarea" id="diary-note-${t.id}"
+          placeholder="Data effettiva, osservazioni, stato della pianta..."
+          onblur="saveDiaryNote('${t.id}')">${note}</textarea>
+        <div class="diary-done-row">
+          <button class="diary-action-btn ${done?'unmark':'mark'}" onclick="${done?`unmarkDone('${t.id}')`:`markDone('${t.id}')`}">
+            ${done ? 'Annulla fatto' : '✓ Segna come fatto'}
+          </button>
+          ${!done ? `<button class="diary-action-btn skip" onclick="rescheduleAfterRain('${t.id}')">🌧️ Rimanda per pioggia</button>` : ''}
+          ${!done ? `<button class="diary-action-btn" style="background:#F3E5F5;color:#4A148C" onclick="openRescheduleModal('${t.id}')">📅 Salta e riprogramma</button>` : ''}
+        </div>
+      </div>
+    </div>`;
+  });
+  document.getElementById('diary-content').innerHTML = html;
+}
+
+function toggleDiaryCard(id) {
+  document.getElementById('diary-body-'+id)?.classList.toggle('open');
+}
+
+function saveDiaryNote(id) {
+  const el = document.getElementById('diary-note-'+id);
+  if (!el) return;
+  const val = el.value.trim();
+  if (val) diaryNotes[id] = val; else delete diaryNotes[id];
+  saveDiary_only();
+}
+
+function saveDiary_only() { localStorage.setItem('diary_2026', JSON.stringify(diaryNotes)); }
+
+// ═══════════════════════════════════════
+// RENDER GUIDES / PRODUCTS / RULES
+// ═══════════════════════════════════════
+function renderGuides() {
+  function rows(data, id) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = data.map(([l,t]) =>
+      `<div class="guide-row"><div class="guide-label">${l.replace(/\n/g,'<br>')}</div><div class="guide-text">${t}</div></div>`
+    ).join('');
+  }
+  rows(GUIDE_FOGLIARE, 'guide-fogliare-body');
+  rows(GUIDE_TERRA,    'guide-terra-body');
+  rows(RULES,          'rules-body');
+  rows(PROBLEMS,       'problems-body');
+
+  document.getElementById('prodotti-content').innerHTML = PRODUCTS.map((p,i) => `
+  <div class="product-card">
+    <div class="product-header" onclick="document.getElementById('prod-${i}').classList.toggle('open')">
+      <div class="product-name">${p.name}</div>
+      <div class="product-dose-short">${p.dose}</div>
+    </div>
+    <div class="product-body" id="prod-${i}">
+      <div class="product-field"><div class="product-field-label">Dose</div><div class="product-field-text">${p.dose}</div></div>
+      <div class="product-field"><div class="product-field-label">Come si prepara</div><div class="product-field-text">${p.come}</div></div>
+      <div class="product-field"><div class="product-field-label">Uso e avvertenze</div><div class="product-field-text warning">${p.avv}</div></div>
+    </div>
+  </div>`).join('');
+}
+
+// ═══════════════════════════════════════
+// NAV
+// ═══════════════════════════════════════
+function showSection(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('section-'+name).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+renderNotifPrompt();
+renderCalendar();
+renderDiary();
+renderGuides();
+updateProgress();
+fetchWeather();
+
+// Refresh weather every 30 min
+setInterval(fetchWeather, 30 * 60 * 1000);
+
+// Check notification every hour (evening check)
+setInterval(() => {
+  if (weatherCache) checkRainNotification();
+}, 60 * 60 * 1000);
+</script>
+
+<!-- RESCHEDULE MODAL -->
+<div class="modal-overlay" id="reschedule-modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box">
+    <div class="modal-title">📅 Salta e riprogramma</div>
+    <div id="reschedule-modal-body"></div>
+  </div>
+</div>
+</body>
+</html>
