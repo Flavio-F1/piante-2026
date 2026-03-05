@@ -183,6 +183,19 @@
   .modal-overlay { display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:999; align-items:center; justify-content:center; padding:20px; }
   .modal-box { background:white; border-radius:16px; padding:20px; width:100%; max-width:420px; box-shadow:0 8px 32px rgba(0,0,0,0.2); }
   .modal-title { font-family:'Playfair Display',serif; font-size:1rem; font-weight:700; color:var(--slate); margin-bottom:14px; }
+
+  .form-label { display:block; font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.05em; color:var(--slate-mid); margin-bottom:5px; }
+  .form-input  { width:100%; padding:10px 12px; border:1.5px solid #CFD8DC; border-radius:8px; font-family:'DM Sans',sans-serif; font-size:.85rem; color:var(--slate); background:white; outline:none; transition:border-color .2s; }
+  .form-input:focus { border-color:var(--green-mid); }
+  .manage-row  { display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--slate-light); }
+  .manage-row:last-child { border-bottom:none; }
+  .manage-row-info { flex:1; min-width:0; }
+  .manage-row-date  { font-size:.72rem; font-weight:700; color:white; border-radius:5px; padding:3px 7px; flex-shrink:0; font-family:'DM Sans',sans-serif; }
+  .manage-row-name  { font-size:.8rem; font-weight:500; color:var(--slate); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .manage-row-plant { font-size:.68rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-bottom:1px; }
+  .icon-btn { border:none; background:none; cursor:pointer; padding:6px; border-radius:6px; font-size:1rem; flex-shrink:0; }
+  .icon-btn:active { opacity:.6; }
+  #add-form.open { display:block !important; }
 </style>
 </head>
 <body>
@@ -204,6 +217,7 @@
   <button class="nav-tab" onclick="showSection('guida-terra',this)">🪣 A Terra</button>
   <button class="nav-tab" onclick="showSection('prodotti',this)">🧪 Prodotti</button>
   <button class="nav-tab" onclick="showSection('regole',this)">📋 Regole</button>
+  <button class="nav-tab" onclick="showSection('gestisci',this)">⚙️ Gestisci</button>
 </div>
 
 <div class="content">
@@ -260,13 +274,14 @@
 // DATA
 // ═══════════════════════════════════════
 const BASE_TREATMENTS = [
+  { id:'t00', date:'2026-03-07', plant:'Peschi',           treatment:'1° trattamento fungicida – gemme in apertura (ANTICIPATO)',  product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L',  method:'fogliare', conditional:false, notes:'GEMME GIÀ APERTE: la poltiglia bordolese è stata saltata perché le gemme erano già in movimento. Primo trattamento con bicarbonato da fare SUBITO. Prepara 4-5 litri per pianta, nebulizza tutta la chioma concentrandoti sui germogli appena aperti e sui rami.' },
   { id:'t01', date:'2026-02-28', plant:'Peschi',           treatment:'Trattamento invernale – fungo preventivo',                   product:'Poltiglia bordolese (~20g/L)',                         method:'fogliare', conditional:false, notes:'Gemme ancora chiuse. Nebulizza rami e fusto completamente. Usa guanti, non inalare.' },
   { id:'t02', date:'2026-02-28', plant:'Limone & Arancio', treatment:'Anti-cocciniglia – 3° trattamento',                          product:'Olio di neem 5ml/L + Sapone molle 5ml/L',             method:'fogliare', conditional:false, notes:'3-4 litri per pianta. Nebulizza abbondantemente SOTTO le foglie e su tutti i rami.' },
-  { id:'t03', date:'2026-03-21', plant:'Peschi',           treatment:'Controllo gemme – ultimo rame se ancora chiuse',             product:'Poltiglia bordolese (~20g/L)',                         method:'fogliare', conditional:true,  notes:'CONTROLLA PRIMA: se le gemme sono già aperte SALTA (il rame brucia i germogli aperti).' },
+  { id:'t03', date:'2026-03-21', plant:'Peschi',           treatment:'⚠️ SALTATO – Poltiglia bordolese (gemme già aperte al 7 mar)', product:'NON ESEGUIRE – le gemme erano già aperte',           method:'fogliare', conditional:true,  notes:'TRATTAMENTO SALTATO: le gemme erano già in apertura a inizio marzo. Il rame brucerebbe i germogli. Continuare con il bicarbonato di potassio ogni 7-10 giorni.' },
   { id:'t04', date:'2026-03-21', plant:'Limone & Arancio', treatment:'Anti-cocciniglia – 4° trattamento',                          product:'Olio di neem 5ml/L + Sapone molle 5ml/L',             method:'fogliare', conditional:false, notes:'~21 giorni dal precedente. 3-4 litri, concentrati sul sotto-foglia e rami.' },
   { id:'t05', date:'2026-04-04', plant:'Peschi',           treatment:'Apertura gemme – 1° trattamento fogliare (fungo + impallinatura)', product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L', method:'fogliare', conditional:false, notes:'4-5 litri. Nebulizza tutta la chioma: sopra e sotto foglie, rami e fusto. Sapone molle DOPO il bicarbonato.' },
   { id:'t06', date:'2026-04-04', plant:'Limone & Arancio', treatment:'Verifica cocciniglia – tratta se ancora presente',            product:'Sprintene Plus oppure Olio di neem 5ml/L + Sapone molle 5ml/L', method:'fogliare', conditional:true, notes:'CONTROLLA: se vedi crosticine bianche/marroni tratta. Sprintene se abbondante, neem se lieve.' },
-  { id:'t07', date:'2026-04-04', plant:'Limone & Arancio', treatment:'Inizio concimazione stagionale',                              product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'10 litri di soluzione per pianta. Versa lentamente attorno alla base, NON sul fusto.' },
+  { id:'t07', date:'2026-04-04', plant:'Limone & Arancio', treatment:'Inizio concimazione stagionale',                              product:'Compo Bio Agrumi liquido (~20ml/10L)',                 method:'terra',    conditional:false, notes:'10 litri di soluzione per pianta. Versa lentamente attorno alla base, NON sul fusto. NOTA: per il limone considera di anticipare la prima concimazione a fine marzo con una concimazione fogliare leggera con 20-20-20 (1g/L, dose ridotta) come boost pre-stagionale.' },
   { id:'t08', date:'2026-04-04', plant:'Limone & Arancio', treatment:'Prevenzione fumaggine – 1° trattamento',                     product:'Bicarbonato di potassio 8g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Fai DOPO la concimazione, aspetta 30 min. 3 litri, tutta la chioma.' },
   { id:'t09', date:'2026-04-11', plant:'Peschi',           treatment:'Mantenimento fungo – 2° trattamento fogliare',               product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Ogni 7 giorni in aprile. 4-5 litri, copri bene tutta la chioma.' },
   { id:'t10', date:'2026-04-18', plant:'Peschi',           treatment:'Mantenimento fungo – 3° trattamento fogliare',               product:'Bicarbonato di potassio 12g/L + Sapone molle 2ml/L',   method:'fogliare', conditional:false, notes:'Come il precedente. Non saltare anche se la pianta sembra sana: è preventivo.' },
@@ -902,6 +917,134 @@ function showSection(name, btn) {
   document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
   document.getElementById('section-'+name).classList.add('active');
   if (btn) btn.classList.add('active');
+  if (name === 'gestisci') renderManageList();
+}
+
+// ═══════════════════════════════════════
+// MANAGE TREATMENTS
+// ═══════════════════════════════════════
+function renderManageList() {
+  const el = document.getElementById('manage-list');
+  if (!el) return;
+  const sorted = [...treatments].sort((a,b) => a.date.localeCompare(b.date));
+  if (!sorted.length) { el.innerHTML = '<div style="padding:14px;font-size:.82rem;color:var(--slate-mid)">Nessun trattamento presente.</div>'; return; }
+  el.innerHTML = sorted.map(t => {
+    const bg = t.plant.includes('Peschi') ? 'var(--peach)' : 'var(--citrus)';
+    const pColor = t.plant.includes('Peschi') ? 'var(--peach)' : 'var(--citrus)';
+    const isCustom = !BASE_TREATMENTS.find(b => b.id === t.id);
+    return `<div class="manage-row">
+      <div class="manage-row-date" style="background:${bg}">${fmtShort(t.date)}</div>
+      <div class="manage-row-info">
+        <div class="manage-row-plant" style="color:${pColor}">${t.plant}</div>
+        <div class="manage-row-name">${t.treatment}</div>
+      </div>
+      <button class="icon-btn" title="Modifica" onclick="openEditModal('${t.id}')">✏️</button>
+      <button class="icon-btn" title="Elimina" onclick="deleteTreatment('${t.id}')" style="color:var(--red)">🗑️</button>
+    </div>`;
+  }).join('');
+}
+
+function addTreatment() {
+  const date        = document.getElementById('new-date').value;
+  const plant       = document.getElementById('new-plant').value;
+  const treatment   = document.getElementById('new-treatment').value.trim();
+  const product     = document.getElementById('new-product').value.trim();
+  const method      = document.getElementById('new-method').value;
+  const conditional = document.getElementById('new-conditional').value === 'true';
+  const notes       = document.getElementById('new-notes').value.trim();
+
+  if (!date || !treatment || !product) {
+    alert('Compila almeno: Data, Trattamento e Prodotto.');
+    return;
+  }
+  // Check not Sunday
+  if (new Date(date + 'T12:00:00').getDay() === 0) {
+    alert('Non puoi aggiungere trattamenti di domenica. Scegli un altro giorno.');
+    return;
+  }
+
+  const id = 'custom_' + Date.now();
+  treatments.push({ id, date, plant, treatment, product, method, conditional, notes, custom: true });
+  treatments.sort((a,b) => a.date.localeCompare(b.date));
+  saveState();
+  renderCalendar();
+  renderDiary();
+  renderManageList();
+
+  // Reset form
+  ['new-date','new-treatment','new-product','new-notes'].forEach(i => { const el=document.getElementById(i); if(el) el.value=''; });
+  document.getElementById('add-form').classList.remove('open');
+  alert('Trattamento aggiunto ✓');
+}
+
+function deleteTreatment(id) {
+  const t = treatments.find(x => x.id === id);
+  if (!t) return;
+  if (!confirm('Elimina: ' + t.plant + ' – ' + t.treatment + '?')) return;
+  treatments = treatments.filter(x => x.id !== id);
+  doneSet.delete(id);
+  skippedSet.delete(id);
+  delete diaryNotes[id];
+  saveState();
+  renderCalendar();
+  renderDiary();
+  renderManageList();
+}
+
+function openEditModal(id) {
+  const t = treatments.find(x => x.id === id);
+  if (!t) return;
+  const m = getMonth(t.date);
+  const isSatOnly = m <= 4;
+  const today = new Date(); today.setHours(0,0,0,0);
+  // Build date options: allow current date + future 90 days
+  let opts = '';
+  // Also allow the current treatment date even if in the past
+  const curVal = t.date;
+  const curLbl = fmtDay(curVal) + ' ' + fmtShort(curVal) + ' (data attuale)';
+  opts += '<option value="' + curVal + '" selected>' + curLbl + '</option>';
+  for (let i = 0; i <= 90; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const val = [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+    if (val === curVal) continue;
+    const dow = d.getDay();
+    if (dow === 0) continue;
+    const lbl = IT_DAYS[dow] + ' ' + d.getDate() + ' ' + IT_MONTHS[d.getMonth()+1];
+    opts += '<option value="' + val + '">' + lbl + '</option>';
+  }
+
+  document.getElementById('edit-modal-body').innerHTML =
+    '<div style="margin-bottom:10px;font-size:.82rem;font-weight:600;color:var(--slate)">' + t.plant + '</div>' +
+    '<div style="font-size:.8rem;color:var(--slate-mid);margin-bottom:14px">' + t.treatment + '</div>' +
+    '<label class="form-label">Nuova data</label>' +
+    '<select id="edit-date-sel" class="form-input" style="margin-bottom:12px">' + opts + '</select>' +
+    '<label class="form-label">Note (opzionale)</label>' +
+    '<textarea id="edit-notes-txt" rows="4" class="form-input" style="resize:vertical;margin-bottom:14px">' + (t.notes||'') + '</textarea>' +
+    '<div style="display:flex;gap:8px">' +
+    '<button onclick="confirmEdit(\'' + id + '\')" style="flex:1;padding:11px;background:var(--green-mid);color:white;border:none;border-radius:20px;font-family:\'DM Sans\',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer">&#10003; Salva modifiche</button>' +
+    '<button onclick="closeEditModal()" style="padding:11px 16px;background:var(--slate-light);color:var(--slate);border:none;border-radius:20px;font-family:\'DM Sans\',sans-serif;font-size:.82rem;font-weight:600;cursor:pointer">Annulla</button>' +
+    '</div>';
+  document.getElementById('edit-modal').style.display = 'flex';
+}
+
+function confirmEdit(id) {
+  const t        = treatments.find(x => x.id === id);
+  const newDate  = document.getElementById('edit-date-sel').value;
+  const newNotes = document.getElementById('edit-notes-txt').value.trim();
+  if (!t) return;
+  if (newDate) t.date = newDate;
+  if (newNotes !== undefined) t.notes = newNotes;
+  if (newDate !== BASE_TREATMENTS.find(b=>b.id===id)?.date) t.slipped = true;
+  saveState();
+  closeEditModal();
+  renderCalendar();
+  renderDiary();
+  renderManageList();
+}
+
+function closeEditModal() {
+  document.getElementById('edit-modal').style.display = 'none';
 }
 
 // ═══════════════════════════════════════
@@ -911,6 +1054,7 @@ renderNotifPrompt();
 renderCalendar();
 renderDiary();
 renderGuides();
+renderManageList();
 updateProgress();
 fetchWeather();
 
@@ -923,11 +1067,79 @@ setInterval(() => {
 }, 60 * 60 * 1000);
 </script>
 
+<div id="section-gestisci" class="section">
+  <div style="font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:700;color:var(--green-dark);margin-bottom:4px;">⚙️ Gestisci Trattamenti</div>
+  <div style="font-size:0.78rem;color:var(--slate-mid);line-height:1.5;margin-bottom:16px;">Aggiungi, modifica o elimina trattamenti dal calendario. Le modifiche vengono salvate sul dispositivo.</div>
+
+  <!-- ADD NEW -->
+  <div class="guide-section" style="margin-bottom:20px">
+    <div class="guide-header" style="cursor:pointer" onclick="document.getElementById('add-form').classList.toggle('open')">➕ Aggiungi nuovo trattamento</div>
+    <div class="guide-body" id="add-form" style="display:none;padding:14px">
+      <div style="display:grid;gap:10px">
+        <div>
+          <label class="form-label">Data</label>
+          <input type="date" id="new-date" min="2026-01-01" max="2026-12-31" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Pianta</label>
+          <select id="new-plant" class="form-input">
+            <option value="Peschi">Peschi</option>
+            <option value="Limone & Arancio">Limone & Arancio</option>
+            <option value="Limone">Limone</option>
+            <option value="Arancio">Arancio</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Trattamento</label>
+          <input type="text" id="new-treatment" placeholder="es. Trattamento anti-afidi" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Prodotto</label>
+          <input type="text" id="new-product" placeholder="es. Sprintene Plus (dose etichetta)" class="form-input">
+        </div>
+        <div>
+          <label class="form-label">Metodo</label>
+          <select id="new-method" class="form-input">
+            <option value="fogliare">🔫 Fogliare (nebulizzatore)</option>
+            <option value="terra">🪣 A Terra (concime + irrigazione)</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Condizionale (solo se si osservano sintomi)</label>
+          <select id="new-conditional" class="form-input">
+            <option value="false">No – trattamento programmato</option>
+            <option value="true">Sì – solo se necessario</option>
+          </select>
+        </div>
+        <div>
+          <label class="form-label">Note e istruzioni</label>
+          <textarea id="new-notes" rows="3" placeholder="Istruzioni, dosi, avvertenze..." class="form-input" style="resize:vertical"></textarea>
+        </div>
+        <button onclick="addTreatment()" style="width:100%;padding:12px;background:var(--green-mid);color:white;border:none;border-radius:20px;font-family:'DM Sans',sans-serif;font-size:.85rem;font-weight:600;cursor:pointer">➕ Aggiungi trattamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIST -->
+  <div class="guide-section">
+    <div class="guide-header">📋 Trattamenti esistenti</div>
+    <div class="guide-body" id="manage-list" style="overflow:hidden"></div>
+  </div>
+</div>
+
 <!-- RESCHEDULE MODAL -->
 <div class="modal-overlay" id="reschedule-modal" onclick="if(event.target===this)closeModal()">
   <div class="modal-box">
     <div class="modal-title">📅 Salta e riprogramma</div>
     <div id="reschedule-modal-body"></div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="edit-modal" onclick="if(event.target===this)closeEditModal()">
+  <div class="modal-box">
+    <div class="modal-title">✏️ Modifica trattamento</div>
+    <div id="edit-modal-body"></div>
   </div>
 </div>
 </body>
